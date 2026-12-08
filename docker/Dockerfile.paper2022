@@ -1,0 +1,21 @@
+#### Paper-era variant: upstream commit 73a0cd8 (2022-03-01, "Update README with paper details") on
+#### Drake v0.39.0 (2022-02-09 binary release, Ubuntu 20.04 / Python 3.8), i.e. the software the
+#### IROS 2022 results were produced with. Uses the same docker/ helper scripts as the main image.
+####
+#### Build (from the repository root):
+####   docker build --progress=plain -f docker/Dockerfile.paper2022 -t osrr/vincekurtz__drake_ddp:paper2022 .
+#### Run (same demo / overrides as the main image):
+####   docker run --rm --cpus=3 --name osrr_drake_ddp_2022 osrr/vincekurtz__drake_ddp:paper2022
+FROM ubuntu:20.04
+ENV DEBIAN_FRONTEND=noninteractive PYTHONUNBUFFERED=1
+RUN apt-get update && apt-get install -y --no-install-recommends ca-certificates curl git procps sudo && \
+    curl -fsSL https://github.com/RobotLocomotion/drake/releases/download/v0.39.0/drake-20220209-focal.tar.gz \
+      | tar -xz -C /opt && \
+    yes | /opt/drake/share/drake/setup/install_prereqs && \
+    rm -rf /var/lib/apt/lists/*
+ENV PYTHONPATH=/opt/drake/lib/python3.8/site-packages LCM_DEFAULT_URL=memq://
+RUN git clone https://github.com/vincekurtz/drake_ddp /drake_ddp && cd /drake_ddp && git checkout 73a0cd8
+WORKDIR /drake_ddp
+COPY docker/ /drake_ddp/docker/
+RUN ln -sf /usr/bin/python3 /usr/local/bin/python
+CMD ["bash", "docker/run_demo.sh"]
